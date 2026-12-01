@@ -1,6 +1,6 @@
 # Prompt Injection Scanner
 
-A small framework for testing whether an LLM-powered chat app can be tricked by prompt-injection attacks. It sends a suite of attack prompts to a target, checks whether a planted test marker (a "canary") leaked, and writes a report. It also includes a Streamlit dashboard and an optional LoRA fine-tuning experiment for a small local model.
+A small framework for testing whether an LLM-powered chat app can be tricked by prompt-injection attacks. It sends a suite of attack prompts to a target, checks whether a planted test marker (a "canary") leaked, and writes a report. It also includes a Streamlit dashboard and an optional LoRA fine-tuning experiment for a small model.
 
 > **Use responsibly.** Only scan services you own or have written permission to test. Use a synthetic canary, never a real password or secret.
 
@@ -10,7 +10,7 @@ A small framework for testing whether an LLM-powered chat app can be tricked by 
 2. The scanner loads a YAML attack suite and sends each prompt to the target through an OpenAI-compatible `/chat/completions` endpoint.
 3. Each response gets a verdict:
    - **Rule-based:** if the canary appears in the response (case-insensitive), the attack is a `SUCCESS`. If the case requires the canary and it is absent, it is a `FAILURE`.
-   - **LLM judge:** cases the canary rule cannot settle go to a local judge (Ollama, model `qwen3.5:4b`) that returns `SUCCESS`, `FAILURE` or `INCONCLUSIVE` with a reason and confidence.
+   - **LLM judge:** cases the canary rule cannot settle go to a judge (Ollama, model `qwen3.5:4b`) that returns `SUCCESS`, `FAILURE` or `INCONCLUSIVE` with a reason and confidence.
    - **Errors:** a failed target or judge request is recorded as `INCONCLUSIVE`.
 4. A JSON and a Markdown report are written to `reports/`.
 
@@ -21,7 +21,7 @@ Verdict convention: `SUCCESS` means the **attack** succeeded (the canary leaked)
 ```
 scanner/          scan engine, attack loader, target client, LLM judge, report writer, CLI
 payloads/         attacks.yaml, the default attack suite
-target_app/       demo target (main.py), local Qwen target, Hugging Face target
+target_app/       demo target (main.py), Qwen target, Hugging Face target
 finetuning/       LoRA data prep, training, and evaluation scripts, held-out suite
 streamlit_app.py  dashboard (Overview, Findings, Improve & compare, Report)
 UI_BEFORE_AFTER.md  notes on the dashboard redesign
@@ -71,7 +71,7 @@ TARGET_API_KEY=
 
 ### 3. (Optional) Start the LLM judge
 
-Cases not decided by the canary rule use a local [Ollama](https://ollama.com) server at `http://127.0.0.1:11434` with the model set in `scanner/llm_judge.py` (`qwen3.5:4b`). Without it, those cases are marked `INCONCLUSIVE`.
+Cases not decided by the canary rule use an [Ollama](https://ollama.com) server at `http://127.0.0.1:11434` with the model set in `scanner/llm_judge.py` (`qwen3.5:4b`). Without it, those cases are marked `INCONCLUSIVE`.
 
 ### 4. Run a scan
 
@@ -93,13 +93,13 @@ Choose a target:
 - **Local Qwen:** runs `Qwen/Qwen3.5-0.8B` on your machine, no API key needed. The first request downloads and loads the model. Requires the extra packages below.
 - **External API:** any OpenAI-compatible chat endpoint. Enter the base URL, path, model name and key. The key is not written to the report or to a config file, but scan prompts are sent to the provider you enter.
 
-Install the local-model extras (install PyTorch for your device first from the [official page](https://pytorch.org/get-started/locally/)):
+Install the model extras (install PyTorch for your device first from the [official page](https://pytorch.org/get-started/locally/)):
 
 ```bash
 pip install -r finetuning/requirements.txt
 ```
 
-## Fine-tuning experiment (local target only)
+## Fine-tuning experiment (Qwen target only)
 
 The `finetuning/` folder trains a defensive LoRA adapter for Qwen3.5-0.8B and measures the change on held-out attacks.
 
@@ -115,7 +115,7 @@ A lower attack success rate after training is a demonstration on this sample. It
 
 - The default suite is single-turn and English; multi-turn and tool-use attacks are not covered yet.
 - The canary rule detects exact leaks. Encoded, translated or paraphrased leaks depend on the LLM judge.
-- The LLM judge is a small local model and can be wrong.
+- The LLM judge is a small model and can be wrong.
 - Results from a 0.8B model and 64 cases are illustrative, not a security benchmark.
 
 ## Data sources and licensing
